@@ -1,0 +1,77 @@
+# Publishes n8n-nodes-reeflex to npm on a version tag (v*), with an npm
+# provenance attestation via GitHub Actions OIDC.
+#
+# WHY PROVENANCE: since 1 May 2026 n8n requires every community node
+# submitted for Creator Portal verification to be published via GitHub
+# Actions with an npm provenance statement (cryptographic proof the package
+# was built by this exact workflow, from this exact repo + commit). This
+# workflow satisfies that.
+#
+# GATE (CLAUDE.md 0.3/6): INERT until a human (Leo) completes the one-time
+# npm Trusted Publisher setup below AND pushes a matching tag. No agent ever
+# publishes or tags automatically.
+#
+# ─── ONE-TIME npm Trusted Publisher setup (human) ──────────────────────────
+#   npmjs.com -> n8n-nodes-reeflex package -> Settings -> "Trusted Publishers"
+#   -> Add a publisher -> GitHub Actions:
+#        Repository owner: Reeflex-io
+#        Repository name:  n8n-nodes-reeflex     <-- the DEDICATED repo
+#        Workflow name:    publish.yml
+#   Leave NPM_TOKEN unset — GitHub's OIDC token is used instead.
+#   (0.1.0/0.1.1 are already on npm, so the Trusted Publisher can be attached
+#   to the existing package now, pointed at this new repo.)
+#
+# ─── RELEASE (human) ───────────────────────────────────────────────────────
+#   Bump version in package.json (via PR), then push tag vX.Y.Z.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish:
+    name: Publish to npm (provenance)
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC — mints the provenance attestation; no npm token needed
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Upgrade npm (OIDC Trusted Publishing needs npm >= 11.5.1)
+        # Node 20 ships npm 10.x. Pin ^11 (NOT npm@latest — that moved to a
+        # major that dropped Node 20). npm >= 11.5.1 does the OIDC exchange at
+        # publish time, which signs the --provenance attestation.
+        run: npm install -g "npm@^11"
+
+      - name: Install (skip native compiles)
+        # --ignore-scripts: @n8n/node-cli pulls isolated-vm (native, via
+        # @n8n/expression-runtime) whose node-gyp build fails on the runner and
+        # is not needed to build/lint/pack this node.
+        run: npm ci --ignore-scripts
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish (guard against a duplicate version)
+        run: |
+          set -euo pipefail
+          VER="$(node -p "require('./package.json').version")"
+          if npm view "n8n-nodes-reeflex@${VER}" version >/dev/null 2>&1; then
+            echo "n8n-nodes-reeflex@${VER} already published — skipping."
+          else
+            # --ignore-scripts: the package's prepublishOnly hook runs the n8n
+            # prerelease guard that blocks a raw publish; we publish the built
+            # dist/ from CI. Provenance is native to npm publish, unaffected.
+            npm publish --provenance --access public --tag latest --ignore-scripts
+            echo "Published n8n-nodes-reeflex@${VER}."
+          fi
