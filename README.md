@@ -1,14 +1,17 @@
 # n8n-nodes-reeflex
 
 This is an n8n community node. It lets you use [Reeflex](https://reeflex.io)
-- deterministic governance for AI-agent actions - in your n8n workflows.
+- governance for what AI agents may DO - in your n8n workflows.
 
-Reeflex decides `allow` / `deny` / `require_approval` on a universal Action
-Envelope via `reeflex-core`'s `POST /v1/decide`. The decision path is pure
-OPA/Rego and classical logic - zero LLM, ever. This package ships one node,
-**Reeflex Gate**, that is a thin, zero-business-logic consumer of that single
-endpoint: it builds an envelope from its parameters, submits it, and routes
-the item to one of three outputs based on the verdict.
+Reeflex sits in front of the resources your workflow touches and rules on each
+action before it runs: `allow`, hold for approval (`require_approval`), or
+`deny` - decided on the action's real impact (reversibility, blast radius,
+externality, magnitude), not just on who is calling. The decision path is
+deterministic - OPA/Rego and classical logic, zero LLM, ever. This package
+ships one node, **Reeflex Gate**, a thin, zero-business-logic consumer of
+`reeflex-core`'s `POST /v1/decide`: it builds an Action Envelope from its
+parameters, submits it, and routes the item to one of three outputs based on
+the verdict.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/reference/license/)
 workflow automation platform.

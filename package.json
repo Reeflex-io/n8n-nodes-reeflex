@@ -1,7 +1,7 @@
 {
 	"name": "n8n-nodes-reeflex",
 	"version": "0.1.2",
-	"description": "n8n community node for Reeflex - deterministic governance for AI-agent actions. Calls reeflex-core POST /v1/decide and routes each item to Allowed, Held for Approval, or Denied.",
+	"description": "Reeflex Gate node for n8n - govern what your workflow's agents may do before it happens; route each risky step on allow/hold/deny, decided on real impact (via reeflex-core POST /v1/decide).",
 	"license": "MIT",
 	"homepage": "https://reeflex.io",
 	"keywords": [
